@@ -29,8 +29,8 @@ resource "aws_vpc_security_group_ingress_rule" "alb_https" {
   ip_protocol       = "tcp"
 }
 
-#checkov:skip=CKV_AWS_260:port 80 only answers with a 301 redirect to HTTPS and never reaches a task
 resource "aws_vpc_security_group_ingress_rule" "alb_http_redirect" {
+  #checkov:skip=CKV_AWS_260:port 80 only answers with a 301 redirect to HTTPS and never reaches a task
   for_each          = toset(var.allowed_ingress_cidrs)
   security_group_id = aws_security_group.alb.id
   description       = "HTTP from ${each.value}, answered with a redirect to HTTPS"
@@ -172,8 +172,8 @@ resource "aws_s3_bucket_policy" "alb_logs" {
   policy = data.aws_iam_policy_document.alb_logs.json
 }
 
-#checkov:skip=CKV2_AWS_28:attach an AWS WAF web ACL with var.waf_acl_arn; it is optional so the module has no hidden cost
 resource "aws_lb" "this" {
+  #checkov:skip=CKV2_AWS_28:attach an AWS WAF web ACL with var.waf_acl_arn; it is optional so the module has no hidden cost
   name                       = var.name
   load_balancer_type         = "application"
   internal                   = false

@@ -80,12 +80,13 @@ terraform apply -var certificate_arn=arn:aws:acm:... \
 - **The deploy workflow has never run.** The image build, `describe-task-definition` round trip
   and the OIDC trust conditions are written from the AWS and GitHub documentation.
 - CI runs `fmt`, `validate`, a Checkov scan and the app tests on every push, and all passed on
-  GitHub. The first Checkov run reported 271 passed and 7 failed. I fixed two (load balancer access
-  logs to an encrypted, versioned, expiring S3 bucket; the availability-zone lookup now excludes
-  Local Zones), made the WAF optional (`waf_acl_arn`), and suppressed four with a written reason
-  next to each: three are the KMS key-policy `Resource: "*"` idiom, which refers to the key
-  itself, and one is port 80, which only returns a redirect. The step still reports rather than
-  blocks, and a scanner passing is not a security review.
+  GitHub. The first Checkov run reported 271 passed and 7 failed. I fixed one for real (load
+  balancer access logs now go to a private, versioned, expiring S3 bucket) and suppressed six with
+  a written reason next to each: three are the KMS key-policy `Resource: "*"` idiom, which refers
+  to the key itself; port 80 only returns a redirect; the availability-zone lookup is already
+  limited to regular zones (it now also excludes Local Zones); and the WAF is an optional
+  attachment (`waf_acl_arn`) rather than a hidden cost. The step still reports rather than blocks,
+  and a scanner passing is not a security review.
 - Not built: remote state and locking (bring your own S3 backend), a WAF rule set (only the
   attachment point), DNS records, alarms and dashboards, a database migration job, and
   per-environment layouts.

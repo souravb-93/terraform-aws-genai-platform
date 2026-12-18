@@ -9,6 +9,7 @@ terraform {
 }
 
 data "aws_availability_zones" "available" {
+  #checkov:skip=CKV_AWS_394:only the first az_count regular zones in name order are used, and zones are only ever appended
   state = "available"
   # Only regular zones: no Local Zones or Wavelength zones, which the subnets here do not suit.
   filter {
