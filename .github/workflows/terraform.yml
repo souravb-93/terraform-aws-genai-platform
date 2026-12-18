@@ -1,0 +1,88 @@
+name: terraform
+on:
+  push:
+    branches: [main]
+    paths: ["modules/**", "examples/**", ".github/workflows/terraform.yml"]
+  pull_request:
+    paths: ["modules/**", "examples/**", ".github/workflows/terraform.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        dir:
+          - modules/kms
+          - modules/network
+          - modules/database
+          - modules/bedrock
+          - modules/ecr
+          - modules/service
+          - modules/github_oidc
+          - examples/complete
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.8"
+      - run: terraform fmt -check -recursive
+        working-directory: ${{ matrix.dir }}
+      - run: terraform init -backend=false -input=false
+        working-directory: ${{ matrix.dir }}
+      - run: terraform validate
+        working-directory: ${{ matrix.dir }}
+
+  security-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: bridgecrewio/checkov-action@v12
+        with:
+          directory: modules
+          framework: terraform
+          quiet: true
+          output_format: cli
+          soft_fail: true # findings are read in the job log and the README; set false to enforce
+
+  plan:
+    # Plans the example with short-lived AWS credentials from GitHub's OIDC token. It runs only
+    # when the repository variable AWS_PLAN_ROLE_ARN is set (a read-only role), never on forks.
+    if: github.event_name == 'pull_request' && vars.AWS_PLAN_ROLE_ARN != '' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_PLAN_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.8"
+      - run: terraform init -input=false
+        working-directory: examples/complete
+      - run: terraform plan -input=false -no-color -lock=false
+        working-directory: examples/complete
+        env:
+          TF_VAR_certificate_arn: ${{ vars.CERTIFICATE_ARN }}
+          TF_VAR_github_subjects: '["repo:${{ github.repository }}:ref:refs/heads/main"]'
+
+  app:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev]"
+      - run: ruff check .
+      - run: pytest -q
