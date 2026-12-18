@@ -14,6 +14,12 @@ data "aws_region" "current" {}
 # One customer-managed key for the platform's data: RDS, its secret, logs, ECR images.
 # Administration stays with the account (IAM policies decide who may use the key); the
 # CloudWatch Logs service is allowed to use it only for log groups in this account and region.
+#
+# In a KMS *key policy* the resource "*" means "this key", so the IAM-policy wildcard checks do not
+# apply: a key policy cannot name another resource.
+#checkov:skip=CKV_AWS_356:resource "*" in a key policy refers to the key itself
+#checkov:skip=CKV_AWS_111:account administration of the key is the AWS-documented default statement
+#checkov:skip=CKV_AWS_109:account administration of the key is the AWS-documented default statement
 data "aws_iam_policy_document" "key" {
   statement {
     sid       = "AccountAdministration"

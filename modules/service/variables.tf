@@ -44,6 +44,18 @@ variable "kms_key_arn" {
   type = string
 }
 
+variable "waf_acl_arn" {
+  description = "Optional AWS WAFv2 web ACL (regional) to attach to the load balancer."
+  type        = string
+  default     = null
+}
+
+variable "access_log_retention_days" {
+  description = "How long load balancer access logs are kept."
+  type        = number
+  default     = 90
+}
+
 variable "environment" {
   description = "Plain environment variables. Do not put secrets here."
   type        = map(string)

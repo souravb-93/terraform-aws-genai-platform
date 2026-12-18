@@ -10,6 +10,11 @@ terraform {
 
 data "aws_availability_zones" "available" {
   state = "available"
+  # Only regular zones: no Local Zones or Wavelength zones, which the subnets here do not suit.
+  filter {
+    name   = "opt-in-status"
+    values = ["opt-in-not-required"]
+  }
 }
 
 data "aws_region" "current" {}
